@@ -53,5 +53,7 @@ app.MapGet("/api/categoriassql",(PortalGalaxyDbContext context) =>{
     return Results.Ok(categorias);
 });
 
+//Se ejecuta la Aplicación
+
 app.Run();
 
