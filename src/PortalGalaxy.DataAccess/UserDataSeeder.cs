@@ -18,7 +18,7 @@ public static class UserDataSeeder
         //Creamos el usuario administrador
         var adminUser = new GalaxyIdentityUser()
         {
-            NombreCOmpleto = "Administrador del Sistema",
+            NombreCompleto = "Administrador del Sistema",
             UserName = "Administrador",
             Email = "fredy.luis.wolf@gmail.com",
             EmailConfirmed = true,

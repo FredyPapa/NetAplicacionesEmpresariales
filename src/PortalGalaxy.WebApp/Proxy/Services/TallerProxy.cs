@@ -1,0 +1,19 @@
+﻿using PortalGalaxy.Dto.Response;
+using PortalGalaxy.WebApp.Proxy.Interfaces;
+
+namespace PortalGalaxy.WebApp.Proxy.Services;
+
+public class TallerProxy : RestBase, ITallerProxy
+{
+    public TallerProxy(HttpClient httpClient) : base("api/talleres", httpClient)
+    {
+    }
+
+    public async Task<PaginationResponse<TallerDtoResponse>> ListAsync(string? nombre, int? categoriaId, int? situacion, int pageNumber, int pageSize)
+    {
+        var data = await SendAsync<PaginationResponse<TallerDtoResponse>>(
+            $"?nombre={nombre}&categoria={categoriaId}&situacion={situacion}&pageNumber={pageNumber}&pageSoze={pageSize}");
+
+        return data;
+    }
+}

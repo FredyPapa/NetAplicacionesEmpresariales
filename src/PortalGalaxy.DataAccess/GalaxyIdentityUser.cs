@@ -6,5 +6,5 @@ namespace PortalGalaxy.DataAccess;
 public class GalaxyIdentityUser : IdentityUser
 {
     [StringLength(100)]
-    public string NombreCOmpleto { get; set; } = string.Empty;
+    public string NombreCompleto { get; set; } = string.Empty;
 }

@@ -6,7 +6,9 @@ using Microsoft.IdentityModel.Tokens;
 using PortalGalaxy.Common.Configuration;
 using PortalGalaxy.DataAccess;
 using PortalGalaxy.Entities;
+using PortalGalaxy.Repositories.Interfaces;
 using PortalGalaxy.Services.Interfaces;
+using PortalGalaxy.Services.Profiles;
 using Scalar.AspNetCore;
 using Scrutor;
 
@@ -44,14 +46,20 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
         c => c.MigrationsHistoryTable("SecurityMigrations"));   //Aquí definimos el nombre de la tabla de migración para este contexto
 });
 
-//Configuración de Scrutor para el mapeo de las interfaces e implementaciones
+//SCRUTOR: Sirve para registrar las dependencias de forma automática
 builder.Services.Scan(s => s
-    .FromAssemblies(typeof(IUserService).Assembly)
+    .FromAssemblies(typeof(IUserService).Assembly, typeof(IAlumnoRepository).Assembly)
     .AddClasses(publicOnly:false)
     .UsingRegistrationStrategy(RegistrationStrategy.Skip)
     .AsMatchingInterface()
     .WithScopedLifetime()
 );
+
+//AUTOMMAPER
+builder.Services.AddAutoMapper(c =>
+{
+    c.AddMaps(typeof(TallerProfile).Assembly);
+});
 
 //Configuramos ASP.NET Identity Core
 builder.Services.AddIdentity<GalaxyIdentityUser, IdentityRole>(polices =>
@@ -62,6 +70,7 @@ builder.Services.AddIdentity<GalaxyIdentityUser, IdentityRole>(polices =>
     polices.Password.RequireNonAlphanumeric = false;
     polices.Password.RequireUppercase = true;
     
+    //Esto hará que los usuarios no tengan correos repetidos
     polices.User.RequireUniqueEmail = true;
     
     //Políticas del bloqueo de cuenta

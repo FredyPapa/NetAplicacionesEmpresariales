@@ -26,4 +26,11 @@ public class UsersController : ControllerBase
       
       return response.Success ? Ok(response) : Unauthorized(response);
    }
+
+   [HttpPost]
+   public async Task<IActionResult> Register([FromBody] RegisterUserDto request)
+   {
+      var response = await _service.RegisgterAsync(request);
+      return response.Success ? Ok(response) : BadRequest(response);
+   }
 }

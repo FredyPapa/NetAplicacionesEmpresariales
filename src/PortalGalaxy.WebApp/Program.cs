@@ -19,6 +19,7 @@ builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https:/
 builder.Services.AddBlazoredSessionStorage();
 builder.Services.AddBlazoredToast();
 builder.Services.AddSweetAlert2();
+builder.Services.AddBlazorBootstrap();
 
 //Rgistramos las dependencias de forma automática con Scrutor
 builder.Services.Scan(s => s

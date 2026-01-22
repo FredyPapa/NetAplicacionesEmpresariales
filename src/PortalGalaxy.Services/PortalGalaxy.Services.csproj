@@ -10,9 +10,11 @@
     <ProjectReference Include="..\PortalGalaxy.Common\PortalGalaxy.Common.csproj" />
     <ProjectReference Include="..\PortalGalaxy.DataAccess\PortalGalaxy.DataAccess.csproj" />
     <ProjectReference Include="..\PortalGalaxy.Dto\PortalGalaxy.Dto.csproj" />
+    <ProjectReference Include="..\PortalGalaxy.Repositories\PortalGalaxy.Repositories.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="AutoMapper" Version="13.0.1" />
     <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="9.0.11" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="9.0.11" />
   </ItemGroup>
