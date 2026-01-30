@@ -8,9 +8,9 @@ public class JsonProxy : IJsonProxy
 {
     private readonly HttpClient _httpClient;
     
-    public JsonProxy()
+    public JsonProxy(HttpClient httpClient)
     {
-        _httpClient = new HttpClient(){BaseAddress = new Uri("https://localhost:5098/")};
+        _httpClient = httpClient;
     }
 
     public async Task<ICollection<DepartamentoModel>> ListDepartamentos()

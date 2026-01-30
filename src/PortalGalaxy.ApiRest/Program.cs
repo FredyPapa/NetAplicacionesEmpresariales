@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using PortalGalaxy.Common.Configuration;
 using PortalGalaxy.DataAccess;
+using PortalGalaxy.Dto.Response;
 using PortalGalaxy.Entities;
 using PortalGalaxy.Repositories.Interfaces;
 using PortalGalaxy.Services.Interfaces;
@@ -118,6 +119,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();  //Redirecciona HTTP a HTTPS en caso exista
 
+app.UseStaticFiles();
+app.UseBlazorFrameworkFiles();
+
 app.UseRouting();
 
 //Agregamos el Middelware correspondiente al CORS
@@ -126,13 +130,33 @@ app.UseCors(corsConfiguration);
 app.UseAuthentication();
 app.UseAuthorization();
 
+//Se indica al ApiRest que al correr la aplicación debe ubicar el index.html (que se encuentra en el wwwroot del WebApp)
+app.MapFallbackToFile("index.html");
+
 app.MapControllers();
 
 //Con EF Core
-app.MapGet("/api/categorias",(PortalGalaxyDbContext context) =>{
-    var categorias = context.Set<Categoria>()
-        .ToList();
-    return Results.Ok(categorias);
+app.MapGet("/api/categorias",async (ICategoriaRepository repository) =>
+{
+    var response = new BaseResponse<ICollection<CategoriaDtoResponse>>();
+    try
+    {
+        var categorias = await repository.ListAsync();
+        response.Data = categorias.Select(p => new CategoriaDtoResponse
+        {
+            Id = p.Id,
+            Nombre = p.Nombre
+        }).ToList();
+        
+        response.Success = true;
+        
+        return Results.Ok(response);
+    }
+    catch (Exception ex)
+    {
+        response.ErrorMessage = $"Error al obtener las categorias {ex.Message}";
+        return Results.Conflict(response);
+    }
 });
 
 //Con SQL
