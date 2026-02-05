@@ -10,6 +10,7 @@ using PortalGalaxy.Entities;
 using PortalGalaxy.Repositories.Interfaces;
 using PortalGalaxy.Services.Interfaces;
 using PortalGalaxy.Services.Profiles;
+using QuestPDF.Infrastructure;
 using Scalar.AspNetCore;
 using Scrutor;
 
@@ -107,6 +108,7 @@ builder.Services.AddAuthentication(x =>
 //Mapea el contenido de la configuración en una clase fuertemente tipada
 builder.Services.Configure<AppSettings>(builder.Configuration);
 
+QuestPDF.Settings.License = LicenseType.Community;
 
 var app = builder.Build();
 
@@ -135,52 +137,7 @@ app.MapFallbackToFile("index.html");
 
 app.MapControllers();
 
-//Con EF Core
-app.MapGet("/api/categorias",async (ICategoriaRepository repository) =>
-{
-    var response = new BaseResponse<ICollection<CategoriaDtoResponse>>();
-    try
-    {
-        var categorias = await repository.ListAsync();
-        response.Data = categorias.Select(p => new CategoriaDtoResponse
-        {
-            Id = p.Id,
-            Nombre = p.Nombre
-        }).ToList();
-        
-        response.Success = true;
-        
-        return Results.Ok(response);
-    }
-    catch (Exception ex)
-    {
-        response.ErrorMessage = $"Error al obtener las categorias {ex.Message}";
-        return Results.Conflict(response);
-    }
-});
 
-//Con SQL
-app.MapGet("/api/categoriassql",(PortalGalaxyDbContext context) =>{
-    var connection = context.Database.GetDbConnection();
-    var categorias = new List<Categoria>();
-    connection.Open();
-    using (var command = connection.CreateCommand())
-    {
-        command.CommandText = "SELECT * FROM Categoria";
-        var reader = command.ExecuteReader();
-        while (reader.Read())
-        {
-            categorias.Add(new Categoria
-            {
-                Id = reader.GetInt32(0),
-                Nombre = reader.GetString(1)
-            });
-        }
-        reader.Close();
-        connection.Close();
-    }
-    return Results.Ok(categorias);
-});
 
 //Hacemos el llamado al DataSeeding
 await using (var scope = app.Services.CreateAsyncScope())

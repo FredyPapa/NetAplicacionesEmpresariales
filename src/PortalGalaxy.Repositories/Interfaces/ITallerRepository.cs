@@ -5,5 +5,12 @@ namespace PortalGalaxy.Repositories.Interfaces;
 
 public interface ITallerRepository : IRepositoryBase<Taller>
 {
-    Task<(ICollection<TallerInfo> Collection, int Total)> ListarTalleresAsync(string? nombre, int? categoriaId, int? situacion, int pagina, int filas);
+    Task<(ICollection<TallerInfo> Collection, int Total)> ListarTalleresAsync(string? nombre, int? categoriaId,
+        int? situacion,
+        int pagina, int filas);
+    
+    Task<(ICollection<TallerHomeInfo> Collection, int Total)> ListarTalleresHomeAsync(string? nombre, int? instructorId,
+        DateOnly? fechaInicio, DateOnly? fechaFin, int pagina, int filas);
+
+    Task<TallerHomeInfo?> ObtenerTallerHomeAsync(int id);
 }

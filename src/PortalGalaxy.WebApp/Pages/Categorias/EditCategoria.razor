@@ -1,0 +1,51 @@
+﻿@page "/categoria/editar/{Id:int}"
+@using PortalGalaxy.Common.Response
+@inject ICategoriaProxy CategoriaProxy
+@inject IToastService ToastService
+@inject NavigationManager NavigationManager
+
+<EditCategoriaComponent Titulo="Editar Categoría" OnGuardar="OnGrabar" Request="Request"/>
+
+<LoadingComponent IsLoading="IsLoading"/>
+
+@code {
+
+    [Parameter] public int Id { get; set; }
+
+    public bool IsLoading { get; set; }
+
+    public CategoriaDtoRequest Request { get; set; } = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            Request = await CategoriaProxy.FindByIdAsync(Id);
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError(ex.Message);
+        }
+    }
+
+    private async Task OnGrabar(CategoriaDtoRequest request)
+    {
+        try
+        {
+            IsLoading = true;
+
+            await CategoriaProxy.UpdateAsync(Id, Request);
+            ToastService.ShowSuccess("Se actualizó correctamente la categoría");
+            NavigationManager.NavigateTo("categoria/list");
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+}

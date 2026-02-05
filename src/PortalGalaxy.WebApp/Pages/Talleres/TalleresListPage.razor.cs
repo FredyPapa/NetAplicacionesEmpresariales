@@ -1,8 +1,11 @@
 ﻿using BlazorBootstrap;
 using CurrieTechnologies.Razor.SweetAlert2;
+using Microsoft.JSInterop;
 using PortalGalaxy.Common.Response;
+using PortalGalaxy.Dto.Request;
 using PortalGalaxy.Dto.Response;
 using PortalGalaxy.WebApp.Proxy.Interfaces;
+using PortalGalaxy.WebApp.Xls;
 
 namespace PortalGalaxy.WebApp.Pages.Talleres;
 
@@ -27,7 +30,7 @@ public partial class TalleresListPage
     public int? CategoriaId { get; set; }
     public int? Situacion { get; set; }
     public int CurrentPage { get; set; } = 1;
-    public int PageSize { get; set; } = 15;
+    public int PageSize { get; set; } = 10;
     public int TotalCount { get; set; }
 
     protected override async Task OnInitializedAsync()
@@ -110,6 +113,64 @@ public partial class TalleresListPage
         if (confirm.IsConfirmed)
         {
             // await Proxy.DeleteAsync(id);
+        }
+    }
+
+    
+    private async Task OnExportarPdf()
+    {
+        try
+        {
+            IsLoading = true;
+            var request = new BusquedaTallerRequest
+            {
+                Nombre = Nombre,
+                Categoria = CategoriaId,
+                Situacion = Situacion,
+                PageNumber = CurrentPage,
+                PageSize = PageSize
+            };
+            var stream = await Proxy.ExportarPdf(request);
+
+            await using var memory = new MemoryStream();
+            await stream.CopyToAsync(memory);
+            var byteArray = memory.ToArray();
+
+            await JsRuntime.InvokeVoidAsync("descargarArchivo", $"talleres{DateTime.Today:yyyy-MM-dd}.pdf", 
+                byteArray, "application/pdf");
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task OnExportarExcel()
+    {
+        if (Lista is null) return;
+
+        try
+        {
+            IsLoading = true;
+            var plantilla = await HttpClient.GetStreamAsync("assets/xls/TallerTemplate.xlsx");
+
+            var excel = new PlantillaXls();
+            var bytes = excel.GenerarPlantilla(plantilla, Lista);
+
+            await JsRuntime.InvokeVoidAsync("descargarArchivo", "talleres.xlsx", bytes, "application/octect-stream");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+            ToastService.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsLoading = false;
         }
     }
 }

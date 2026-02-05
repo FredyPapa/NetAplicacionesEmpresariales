@@ -1,0 +1,36 @@
+﻿@page "/categoria/nuevo"
+@using PortalGalaxy.Common.Response
+
+@inject ICategoriaProxy CategoriaProxy
+@inject IToastService ToastService
+@inject NavigationManager NavigationManager
+
+<EditCategoriaComponent Titulo="Crear Categoría" OnGuardar="OnGrabar"/>
+
+<LoadingComponent IsLoading="IsLoading"/>
+
+@code {
+    public bool IsLoading { get; set; }
+
+    private async Task OnGrabar(CategoriaDtoRequest request)
+    {
+        try
+        {
+            IsLoading = true;
+
+            await CategoriaProxy.CreateAsync<BaseResponse>(request);
+
+            ToastService.ShowSuccess("Se guardó correctamente la categoría");
+            NavigationManager.NavigateTo("categoria/list");
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError(ex.Message);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+}

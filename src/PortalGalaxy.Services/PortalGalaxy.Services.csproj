@@ -15,8 +15,10 @@
 
   <ItemGroup>
     <PackageReference Include="AutoMapper" Version="13.0.1" />
+    <PackageReference Include="Azure.Storage.Blobs" Version="12.27.0" />
     <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="9.0.11" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="9.0.11" />
+    <PackageReference Include="QuestPDF" Version="2025.12.2" />
   </ItemGroup>
 
 </Project>

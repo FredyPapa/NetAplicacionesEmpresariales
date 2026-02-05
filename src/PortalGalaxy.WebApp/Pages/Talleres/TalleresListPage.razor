@@ -87,16 +87,13 @@
     </GridColumn>
 </Grid>
 
-@* <div class="row mt-3 mb-3"> *@
-@*     <div class="col"> *@
-@*         <button class="btn btn-danger" @onclick="OnExportarPdf"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Exportar *@
-@*             PDF</button> *@
-@*     </div> *@
-@*     <div class="col"> *@
-@*         <button class="btn btn-success" @onclick="OnExportarExcel"><i class="bi bi-file-excel me-1"></i>Exportar *@
-@*             Excel</button> *@
-@*     </div> *@
-@* </div> *@
-
-
-<LoadingComponent IsLoading="IsLoading"/>
+<div class="row mt-3 mb-3">
+    <div class="col">
+        <button class="btn btn-danger" @onclick="OnExportarPdf"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Exportar
+            PDF</button>
+    </div>
+    <div class="col">
+        <button class="btn btn-success" @onclick="OnExportarExcel"><i class="bi bi-file-excel me-1"></i>Exportar
+            Excel</button>
+    </div>
+</div>

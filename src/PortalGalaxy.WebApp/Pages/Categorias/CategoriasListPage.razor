@@ -1,0 +1,59 @@
+﻿@page "/categoria/list"
+@using BlazorBootstrap
+@inject ICategoriaProxy Proxy
+@inject IToastService ToastService
+@inject NavigationManager NavigationManager
+@inject SweetAlertService Swal
+
+<div class="row mb-3 mt-3">
+    <div class="col">
+        <div class="mb-2">
+            <label for="nombre" class="form-label">Nombre:</label>
+            <input type="text" id="nombre" class="form-control" placeholder="Nombre de la categoría..."
+                   @bind-value="Nombre"/>
+        </div>
+    </div>
+</div>
+<div class="row mb-3">
+    <div class="col-3">
+        <button type="button" class="btn btn-primary" @onclick="OnRefresh"><i
+                class="bi bi-search me-1"></i>Buscar
+        </button>
+    </div>
+    <div class="col-3">
+        <button type="button" class="btn btn-outline-primary" @onclick="OnLimpiar"><i
+                class="bi bi-eraser-fill me-1"></i>Limpiar
+        </button>
+    </div>
+    <div class="col">
+        <button type="button" class="btn btn-primary" @onclick="OnNuevo"><i class="bi bi-plus-circle me-1"></i>Nuevo
+        </button>
+    </div>
+</div>
+
+<Grid @ref="Grilla" TItem="CategoriaDtoResponse" Class="table table-hover table-bordered table-striped" AllowPaging="true"
+      AllowSorting="true" Responsive="true" DataProvider="OnReadData" HeaderRowCssClass="table-primary"
+      PageSizeSelectorVisible="true" PageSize="PageSize">
+    <GridColumn TItem="CategoriaDtoResponse" PropertyName="@nameof(CategoriaDtoResponse.Id)" HeaderText="ID"
+                Sortable="true">
+        @context.Id
+    </GridColumn>
+    <GridColumn TItem="CategoriaDtoResponse" PropertyName="@nameof(CategoriaDtoResponse.Nombre)" HeaderText="Nombre"
+                Sortable="true">
+        @context.Nombre
+    </GridColumn>
+    <GridColumn TItem="CategoriaDtoResponse" PropertyName="@nameof(CategoriaDtoResponse.Descripcion)" HeaderText="Descripción"
+                Sortable="true">
+        @context.Descripcion
+    </GridColumn>
+    <GridColumn TItem="CategoriaDtoResponse" HeaderText="Acciones">
+        <button type="button" class="btn" @onclick="() => OnEditar(context.Id)">
+            <i class="bi bi-pencil-fill"></i>
+        </button>
+        <button type="button" class="btn" @onclick="() => OnEliminar(context.Id)">
+            <i class="bi bi-trash-fill"></i>
+        </button>
+    </GridColumn>
+</Grid>
+
+<LoadingComponent IsLoading="IsLoading"/>

@@ -11,6 +11,9 @@ public class CategoriaConfiguration : IEntityTypeConfiguration<Categoria>
     {
         //Establecemos el nombre de la tabla, el cual corresponderá con el nombre de la clase
         builder.ToTable(nameof(Categoria));
+
+        builder.Property(p => p.Descripcion)
+            .HasMaxLength(500);
         
         //Data Seeding
         builder.HasData(new List<Categoria>

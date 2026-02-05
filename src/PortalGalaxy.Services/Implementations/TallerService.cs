@@ -14,12 +14,14 @@ public class TallerService : ITallerService
     private readonly ITallerRepository _tallerRepository;
     private readonly ILogger<TallerService> _logger;
     private readonly IMapper _mapper;
+    private readonly IFileUploader _fileUploader;
 
-    public TallerService(ITallerRepository tallerRepository, ILogger<TallerService> logger, IMapper mapper)
+    public TallerService(ITallerRepository tallerRepository, ILogger<TallerService> logger, IMapper mapper, IFileUploader fileUploader)
     {
         _tallerRepository = tallerRepository;
         _logger = logger;
         _mapper = mapper;
+        _fileUploader = fileUploader;
     }
     public async Task<PaginationResponse<TallerDtoResponse>> ListAsync(BusquedaTallerRequest request)
     {
@@ -41,12 +43,63 @@ public class TallerService : ITallerService
         return response;
     }
 
+    public async Task<PaginationResponse<TallerHomeDtoResponse>> ListarTalleresHomeAsync(BusquedaTallerHomeRequest request)
+    {
+        var response = new PaginationResponse<TallerHomeDtoResponse>();
+
+        try
+        {
+            var tupla = await _tallerRepository.ListarTalleresHomeAsync(request.Nombre, request.InstructorId,
+                request.FechaInicio, request.FechaFin, request.PageNumber, request.PageSize);
+
+            response.Data = _mapper.Map<ICollection<TallerHomeDtoResponse>>(tupla.Collection);
+            response.TotalPages = Helper.GetTotalPages(tupla.Total, request.PageSize);
+            response.Success = true;
+        }
+        catch (Exception ex)
+        {
+            response.ErrorMessage = "Error al listar los talleres";
+            _logger.LogError(ex, "{ErrorMessage} {Message}", response.ErrorMessage, ex.Message);
+        }
+
+        return response;
+    }
+
+    
+    public async Task<BaseResponse<TallerHomeDtoResponse>> GetTallerHomeAsync(int id)
+    {
+        var response = new BaseResponse<TallerHomeDtoResponse>();
+        try
+        {
+            var entity = await _tallerRepository.ObtenerTallerHomeAsync(id);
+            if (entity == null)
+            {
+                response.ErrorMessage = "No se encontró el Taller";
+                return response;
+            }
+
+            response.Data = _mapper.Map<TallerHomeDtoResponse>(entity);
+            response.Success = true;
+        }
+        catch (Exception ex)
+        {
+            response.ErrorMessage = "Error al buscar un Taller";
+            _logger.LogError(ex, "{ErrorMessage} {Message}", response.ErrorMessage, ex.Message);
+        }
+        return response;
+    }
+
     public async Task<BaseResponse> AddAsync(TallerDtoRequest request)
     {
         var response = new BaseResponse();
         try
         {
             var entity = _mapper.Map<Taller>(request);
+            
+            //Subimos la portada y el temario a la nube
+            entity.PortadaUrl = await _fileUploader.UploadFileAsync(request.PortadaBase64, request.PortadaFileName);
+            entity.TemarioUrl = await _fileUploader.UploadFileAsync(request.TemarioBase64, request.TemarioFileName);
+            //
             
             await _tallerRepository.AddAsync(entity);
             response.Success = true;
@@ -96,15 +149,14 @@ public class TallerService : ITallerService
 
             _mapper.Map(request, entity);
             
-            // if (request.PortadaBase64 != null)
-            // {
-            //     entity.PortadaUrl = await _fileUploader.UploadFileAsync(request.PortadaBase64, request.PortadaFileName);
-            // }
-            //
-            // if (request.TemarioBase64 != null)
-            // {
-            //     entity.TemarioUrl = await _fileUploader.UploadFileAsync(request.TemarioBase64, request.TemarioFileName);
-            // }
+            if (request.PortadaBase64 != null)
+            {
+                entity.PortadaUrl = await _fileUploader.UploadFileAsync(request.PortadaBase64, request.PortadaFileName);
+            }
+            if (request.TemarioBase64 != null)
+            {
+                entity.TemarioUrl = await _fileUploader.UploadFileAsync(request.TemarioBase64, request.TemarioFileName);
+            }
             
             await _tallerRepository.UpdateAsync();
             response.Success = true;

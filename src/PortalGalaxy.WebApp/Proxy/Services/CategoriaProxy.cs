@@ -1,20 +1,13 @@
-﻿using PortalGalaxy.Dto.Response;
+﻿using PortalGalaxy.Dto.Request;
+using PortalGalaxy.Dto.Response;
 using PortalGalaxy.WebApp.Proxy.Interfaces;
 
 namespace PortalGalaxy.WebApp.Proxy.Services;
 
-public class CategoriaProxy :RestBase, ICategoriaProxy
+public class CategoriaProxy : CrudRestHelperBase<CategoriaDtoRequest,CategoriaDtoResponse>, ICategoriaProxy
 {
-    public CategoriaProxy(HttpClient httpClient) : base("api/categorias",httpClient)
+    public CategoriaProxy(HttpClient httpClient) 
+        : base("api/categorias",httpClient)
     {
-    }
-
-    public async Task<ICollection<CategoriaDtoResponse>> ListAsync()
-    {
-        var data = await SendAsync<BaseResponse<ICollection<CategoriaDtoResponse>>>(string.Empty);
-        if (data is { Success: true, Data: not null})
-            return data.Data;
-        
-        throw new NotImplementedException();
     }
 }

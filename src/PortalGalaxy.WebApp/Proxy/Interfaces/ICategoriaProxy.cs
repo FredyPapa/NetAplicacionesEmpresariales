@@ -1,8 +1,8 @@
-﻿using PortalGalaxy.Dto.Response;
+﻿using PortalGalaxy.Dto.Request;
+using PortalGalaxy.Dto.Response;
 
 namespace PortalGalaxy.WebApp.Proxy.Interfaces;
 
-public interface ICategoriaProxy
+public interface ICategoriaProxy: ICrudRestHelper<CategoriaDtoRequest,CategoriaDtoResponse>
 {
-    Task<ICollection<CategoriaDtoResponse>> ListAsync();
 }
