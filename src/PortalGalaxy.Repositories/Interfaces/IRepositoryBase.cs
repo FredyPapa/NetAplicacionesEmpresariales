@@ -8,6 +8,8 @@ public interface IRepositoryBase<TEntity> where TEntity : EntityBase
     Task<ICollection<TEntity>> ListAsync();
 
     Task<TEntity?> FindAsync(int id);
+    
+    Task<TEntity?> FindByOne(Expression<Func<TEntity, bool>> predicate);
 
     Task AddAsync(TEntity entity);
 

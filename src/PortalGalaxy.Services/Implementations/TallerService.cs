@@ -23,13 +23,15 @@ public class TallerService : ITallerService
         _mapper = mapper;
         _fileUploader = fileUploader;
     }
+
     public async Task<PaginationResponse<TallerDtoResponse>> ListAsync(BusquedaTallerRequest request)
     {
         var response = new PaginationResponse<TallerDtoResponse>();
         try
         {
-            var tupla = await _tallerRepository.ListarTalleresAsync(request.Nombre, request.Categoria, 
+            var tupla = await _tallerRepository.ListarTalleresAsync(request.Nombre, request.Categoria,
                 request.Situacion, request.PageNumber, request.PageSize);
+
             response.Data = _mapper.Map<ICollection<TallerDtoResponse>>(tupla.Collection);
             response.TotalPages = Helper.GetTotalPages(tupla.Total, request.PageSize);
             response.TotalCount = tupla.Total;
@@ -40,6 +42,29 @@ public class TallerService : ITallerService
             response.ErrorMessage = "Error al listar los talleres";
             _logger.LogError(ex, "{ErrorMessage} {Message}", response.ErrorMessage, ex.Message);
         }
+        return response;
+    }
+
+    public async Task<PaginationResponse<InscritosPorTallerDtoResponse>> ListAsync(BusquedaInscritosPorTallerRequest request)
+    {
+        var response = new PaginationResponse<InscritosPorTallerDtoResponse>();
+
+        try
+        {
+            // Codigo
+            var tupla = await _tallerRepository.ListAsync(request.InstructorId, request.Taller, request.Situacion,
+                request.FechaInicio, request.FechaFin, request.PageNumber, request.PageSize);
+
+            response.Data = _mapper.Map<ICollection<InscritosPorTallerDtoResponse>>(tupla.Colecction);
+            response.TotalPages = Helper.GetTotalPages(tupla.Total, request.PageSize);
+            response.Success = true;
+        }
+        catch (Exception ex)
+        {
+            response.ErrorMessage = "Error al listar los inscritos por taller";
+            _logger.LogError(ex, "{ErrorMessage} {Message}", response.ErrorMessage, ex.Message);
+        }
+
         return response;
     }
 
@@ -89,6 +114,31 @@ public class TallerService : ITallerService
         return response;
     }
 
+    public async Task<BaseResponse<ICollection<TallerSimpleDtoResponse>>> ListSimpleAsync()
+    {
+        var response = new BaseResponse<ICollection<TallerSimpleDtoResponse>>();
+
+        try
+        {
+            response.Data = await _tallerRepository.ListAsync(
+                predicate: x => x.Situacion == SituacionTaller.Aperturado || x.Situacion == SituacionTaller.Por_Aperturar,
+                selector: x => new TallerSimpleDtoResponse
+                {
+                    Id = x.Id,
+                    Nombre = x.Nombre
+                });
+
+            response.Success = true;
+        }
+        catch (Exception ex)
+        {
+            response.ErrorMessage = "Error al cargar los talleres";
+            _logger.LogCritical(ex, "{ErrorMessage} {Message}", response.ErrorMessage, ex.Message);
+        }
+
+        return response;
+    }
+
     public async Task<BaseResponse> AddAsync(TallerDtoRequest request)
     {
         var response = new BaseResponse();
@@ -96,17 +146,15 @@ public class TallerService : ITallerService
         {
             var entity = _mapper.Map<Taller>(request);
             
-            //Subimos la portada y el temario a la nube
             entity.PortadaUrl = await _fileUploader.UploadFileAsync(request.PortadaBase64, request.PortadaFileName);
             entity.TemarioUrl = await _fileUploader.UploadFileAsync(request.TemarioBase64, request.TemarioFileName);
-            //
             
             await _tallerRepository.AddAsync(entity);
             response.Success = true;
         }
         catch (Exception ex)
         {
-            response.ErrorMessage = "Error al registrar el taller";
+            response.ErrorMessage = "Error al registrar taller";
             _logger.LogError(ex, "{ErrorMessage} {Message}", response.ErrorMessage, ex.Message);
         }
         return response;
@@ -153,6 +201,7 @@ public class TallerService : ITallerService
             {
                 entity.PortadaUrl = await _fileUploader.UploadFileAsync(request.PortadaBase64, request.PortadaFileName);
             }
+            
             if (request.TemarioBase64 != null)
             {
                 entity.TemarioUrl = await _fileUploader.UploadFileAsync(request.TemarioBase64, request.TemarioFileName);
@@ -191,5 +240,5 @@ public class TallerService : ITallerService
         }
         return response;
     }
-    
+
 }

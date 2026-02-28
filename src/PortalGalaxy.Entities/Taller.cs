@@ -13,4 +13,6 @@ public class Taller : EntityBase
     public string? PortadaUrl { get; set; }
     public string? TemarioUrl { get; set; }
     public string? Descripcion { get; set; }
+    
+    public virtual HashSet<Inscripcion> Inscritos { get; set; } = new HashSet<Inscripcion>();
 }

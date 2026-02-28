@@ -36,6 +36,32 @@ public class TallerRepository: RepositoryBase<Taller>, ITallerRepository
         return tupla;
     }
 
+    public async Task<(ICollection<InscritosPorTallerInfo> Colecction, int Total)> ListAsync(int? instructorId, string? taller, int? situacion, DateOnly? fechaInicio, DateOnly? fechaFin, int pagina,
+        int filas)
+    {
+        var tupla = await ListAsync(predicate: p => (instructorId == null || p.InstructorId == instructorId)
+                                                    && p.Nombre.Contains(taller ?? string.Empty)
+                                                    && (situacion == null || p.Situacion == (SituacionTaller)situacion)
+                                                    && (fechaInicio == null || fechaInicio <= p.FechaInicio)
+                                                    && (fechaFin == null || fechaFin >= p.FechaInicio),
+            selector: p => new InscritosPorTallerInfo
+            {
+                Id = p.Id,
+                Taller = p.Nombre,
+                Categoria = p.Categoria.Nombre,
+                Instructor = p.Instructor.Nombres,
+                Fecha = p.FechaInicio.ToString("dd/MM/yyyy"),
+                Situacion = p.Situacion.ToString(),
+                Cantidad = p.Inscritos.Count
+            },
+            orderBy: x => x.Id,
+            relations: "Instructor,Categoria",
+            pageNumber: pagina,
+            pageSize: filas);
+        
+        return tupla;
+    }
+
     public async Task<(ICollection<TallerHomeInfo> Collection, int Total)> ListarTalleresHomeAsync(string? nombre, int? instructorId, DateOnly? fechaInicio, DateOnly? fechaFin, int pagina, int filas)
     {
         var tupla = await ListAsync(predicate: p => p.Nombre.Contains(nombre ?? string.Empty) 

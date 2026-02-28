@@ -12,8 +12,17 @@ public class TallerProfile : Profile
     {
         CreateMap<TallerInfo, TallerDtoResponse>()
             .ForMember(dest => dest.Fecha, 
-                opt => opt.MapFrom(src => src.Fecha.ToString("dd/MM/yyyy")));
+                opt => opt.MapFrom(src => 
+                    src.Fecha.ToString("dd/MM/yyyy")));
+
         CreateMap<TallerDtoRequest, Taller>()
             .ReverseMap();
+        
+        CreateMap<InscritosPorTallerInfo, InscritosPorTallerDtoResponse>()
+            .ForMember(dest => dest.Situacion, 
+                opt => 
+                    opt.MapFrom(src => src.Situacion.ToString().Replace('_',' ')));
+        
+        CreateMap<TallerHomeInfo, TallerHomeDtoResponse>();
     }
 }

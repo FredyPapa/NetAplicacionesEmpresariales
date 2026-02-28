@@ -34,8 +34,8 @@ public abstract class RestBase
             //Esto puede deberse a un error de BadRequest
             if (response.StatusCode == HttpStatusCode.BadRequest)
             {
-                var badRequestResponse = await response.Content.ReadFromJsonAsync<BadRequestResponse>();
-                throw new ApplicationException(badRequestResponse!.Title);
+                var badRequestResponse = await response.Content.ReadFromJsonAsync<TOutput>();
+                throw new ApplicationException(badRequestResponse!.ErrorMessage);
             }
             
             var errorResponse = await response.Content.ReadFromJsonAsync<TOutput>();

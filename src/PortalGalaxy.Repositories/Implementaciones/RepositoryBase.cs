@@ -26,6 +26,11 @@ public class RepositoryBase<TEntity> : IRepositoryBase<TEntity> where TEntity : 
     {
         return await Context.Set<TEntity>().FindAsync(id);
     }
+    
+    public async Task<TEntity?> FindByOne(Expression<Func<TEntity, bool>> predicate)
+    {
+        return await Context.Set<TEntity>().FirstOrDefaultAsync(predicate);
+    }
 
     public async Task AddAsync(TEntity entity)
     {
