@@ -112,7 +112,8 @@ public partial class TalleresListPage
 
         if (confirm.IsConfirmed)
         {
-            // await Proxy.DeleteAsync(id);
+            await Proxy.DeleteAsync(id);
+            await Grilla.RefreshDataAsync();
         }
     }
 

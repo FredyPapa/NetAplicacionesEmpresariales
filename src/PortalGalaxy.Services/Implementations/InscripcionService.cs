@@ -49,6 +49,30 @@ public class InscripcionService : IInscripcionService
 
     }
 
+    public async Task<PaginationResponse<InscripcionDtoResponse>> ListAsync(int alumnoId, BusquedaMisInscripcionesRequest request)
+    {
+        var response = new PaginationResponse<InscripcionDtoResponse>();
+
+        try
+        {
+            // Codigo
+            var tupla = await _repository.ListAsync(alumnoId, request.Taller, request.Situacion,
+                request.FechaInicio, request.FechaFin, request.PageNumber, request.PageSize);
+
+            response.Data = _mapper.Map<ICollection<InscripcionDtoResponse>>(tupla.Colecction);
+            response.TotalPages = Helper.GetTotalPages(tupla.Total, request.PageSize);
+            response.TotalCount = tupla.Total;
+            response.Success = true;
+        }
+        catch (Exception ex)
+        {
+            response.ErrorMessage = "Error al listar las inscripciones";
+            _logger.LogError(ex, "{ErrorMessage} {Message}", response.ErrorMessage, ex.Message);
+        }
+
+        return response;
+    }
+
     public async Task<BaseResponse> AddAsync(string email, InscripcionDtoRequest request)
     {
         var response = new BaseResponse();
@@ -209,6 +233,25 @@ public class InscripcionService : IInscripcionService
             _logger.LogError(ex, "{ErrorMessage} {Message}", response.ErrorMessage, ex.Message);
         }
 
+        return response;
+    }
+
+    public async Task<BaseResponse> CambiarSituacionAsync(int id)
+    {
+        var response = new BaseResponse();
+
+        try
+        {
+            //Código
+            await _repository.CambiarSituacion(id);
+            response.Success = true;
+        }
+        catch (Exception ex)
+        {
+            response.ErrorMessage = "Error al cambiar la situación de la inscripción";
+            _logger.LogError(ex, "{ErrorMessage} {Message}", response.ErrorMessage, ex.Message);
+        }
+        
         return response;
     }
 }

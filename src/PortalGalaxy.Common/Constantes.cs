@@ -6,4 +6,6 @@ public static class Constantes
     
     public const string RolAdministrador = "Administrador";
     public const string RolAlumno = "Alumno";
+    
+    public const string FormatoFecha = "dd/MM/yyyy";
 }

@@ -106,7 +106,7 @@ public class RepositoryBase<TEntity> : IRepositoryBase<TEntity> where TEntity : 
 
         var items = await collection
             .AsNoTracking()
-            .IgnoreQueryFilters()
+            //.IgnoreQueryFilters()
             .OrderBy(orderBy)
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)

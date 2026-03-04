@@ -13,8 +13,25 @@ using PortalGalaxy.Services.Profiles;
 using QuestPDF.Infrastructure;
 using Scalar.AspNetCore;
 using Scrutor;
+using Serilog;
+using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var logger = new LoggerConfiguration()
+    .WriteTo.Console(LogEventLevel.Information)
+    .WriteTo.File("logs/log-.log", rollingInterval: RollingInterval.Day, restrictedToMinimumLevel: LogEventLevel.Warning)
+    .WriteTo.MSSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"),
+        sinkOptions: new Serilog.Sinks.MSSqlServer.MSSqlServerSinkOptions
+        {
+            TableName = "ApiLogs",
+            AutoCreateSqlTable = true
+        },
+        restrictedToMinimumLevel: LogEventLevel.Error)
+    .CreateLogger();
+
+builder.Logging.ClearProviders();
+builder.Logging.AddSerilog(logger, true);
 
 //Agregamos los CORS
 string corsConfiguration = "PortalGalaxyCORS";
@@ -40,7 +57,11 @@ builder.Services.AddCors(policy =>
 builder.Services.AddDbContext<PortalGalaxyDbContext>(options =>
 {
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+    //Para visualizar los parámetros de las consulas en Desarrollo
+    if(builder.Environment.IsDevelopment())
+        options.EnableSensitiveDataLogging();
 });
+
 //Agregarmos la referencia al DBContext del Identity
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {

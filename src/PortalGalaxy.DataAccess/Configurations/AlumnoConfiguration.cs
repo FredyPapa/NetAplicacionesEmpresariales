@@ -19,5 +19,6 @@ public class AlumnoConfiguration : IEntityTypeConfiguration<Alumno>
         
         //Filtro para que sólo muestre los registros con Estado true
         builder.HasQueryFilter(p => p.Estado);
+        
     }
 }

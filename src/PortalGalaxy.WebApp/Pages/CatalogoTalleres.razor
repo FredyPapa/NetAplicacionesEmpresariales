@@ -1,4 +1,4 @@
-﻿@page "/catalogotalleres"
+﻿﻿@page "/catalogotalleres"
 @using Microsoft.AspNetCore.Authorization
 @attribute [Authorize(Roles = Constantes.RolAlumno)]
 
@@ -102,7 +102,7 @@
     public bool IsLoading { get; set; }
     // public DataPager Paginador { get; set; } = null!;
     // public PagedResult<TallerHomeDtoResponse> PagedResult { get; set; } = null!;
-    public BusquedaTallerHomeRequest BusquedaRequest { get; set; } = new BusquedaTallerHomeRequest();
+    public BusquedaTallerHomeRequest BusquedaRequest { get; set; } = new () { PageNumber = 1, PageSize = 100};
     private ICollection<TallerHomeDtoResponse>? Talleres { get; set; }
     private ICollection<InstructorDtoResponse> Instructores { get; set; } = new List<InstructorDtoResponse>();
 
