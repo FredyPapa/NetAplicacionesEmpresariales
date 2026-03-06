@@ -130,6 +130,7 @@ builder.Services.AddAuthentication(x =>
 builder.Services.Configure<AppSettings>(builder.Configuration);
 
 QuestPDF.Settings.License = LicenseType.Community;
+QuestPDF.Settings.EnableDebugging = true;
 
 var app = builder.Build();
 

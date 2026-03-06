@@ -1,8 +1,10 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+﻿using System.Globalization;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -21,16 +23,19 @@ public class UserService : IUserService
 {
     private readonly UserManager<GalaxyIdentityUser> _userManager;
     private readonly IAlumnoRepository _alumnoRepository;
+    private readonly IEmailService _emailService;
     private readonly ILogger<UserService> _logger;
     private readonly AppSettings _configuration;
     
     public UserService(IOptions<AppSettings> configuration,
         UserManager<GalaxyIdentityUser> userManager,
         IAlumnoRepository alumnoRepository,
+        IEmailService emailService,
         ILogger<UserService> logger)
     {
         _userManager = userManager;
         _alumnoRepository = alumnoRepository;
+        _emailService = emailService;
         _logger = logger;
         _configuration = configuration.Value;
     }
@@ -47,13 +52,13 @@ public class UserService : IUserService
                 throw new SecurityException("Usuario no encontrado");
             }
 
-            //Validamos que el usuario no esté bloqueado
+            // Primero revisamos que el usuario no este bloqueado
             if (await _userManager.IsLockedOutAsync(identity))
             {
                 throw new SecurityException("Usuario bloqueado por intentos fallidos");
             }
 
-            //Validamos usuario y clave
+            // Validamos usuario y clave
             if (!await _userManager.CheckPasswordAsync(identity, request.Password))
             {
                 response.ErrorMessage = "Clave incorrecta";
@@ -63,22 +68,21 @@ public class UserService : IUserService
                 return response;
             }
 
-            //Obtenemos los roles
             var roles = await _userManager.GetRolesAsync(identity);
-            //Establecemos una fecha de expiración para el Token (de 1 hora)
             var fechaExpiracion = DateTime.Now.AddHours(1);
 
-            //Devolvemos los Claims
+            // Vamos a devolver los Claims
             var claims = new List<Claim>()
             {
                 new Claim(ClaimTypes.NameIdentifier, identity.Id),
                 new Claim(ClaimTypes.Name, identity.NombreCompleto),
                 new Claim(ClaimTypes.Email, identity.Email!),
             };
+
             claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
             response.Roles = roles.ToList();
 
-            //Generamos el JWT
+            // Generamos el JWT
             var llaveSimetrica = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration.Jwt.SecretKey));
             var credenciales = new SigningCredentials(llaveSimetrica, SecurityAlgorithms.HmacSha256);
 
@@ -113,7 +117,7 @@ public class UserService : IUserService
         return response;
     }
 
-    public async Task<BaseResponse> RegisgterAsync(RegisterUserDto request)
+    public async Task<BaseResponse> RegisterAsync(RegisterUserDto request)
     {
         var response = new BaseResponse();
 
@@ -143,9 +147,16 @@ public class UserService : IUserService
                     Departamento = request.CodigoDepartamento,
                     Provincia = request.CodigoProvincia,
                     Distrito = request.CodigoDistrito,
-                    FechaInscripcion = DateTime.Now,
+                    FechaInscripcion = DateTime.Now
                 };
+                
                 await _alumnoRepository.AddAsync(alumno);
+                
+                // Enviar un email
+                await _emailService.SendEmailAsync(request.Email, "Bienvenido a Portal Galaxy", 
+                    $@"<h1>Felicidades {alumno.NombreCompleto} - Portal Galaxy</h1>
+                      <br />
+                    <p style='font-weight: bold;'>¡Gracias por registrarte!</p>");
             }
             else
             {
@@ -157,12 +168,134 @@ public class UserService : IUserService
                 response.ErrorMessage = sb.ToString();
                 sb.Clear();
             }
+            
             response.Success = result.Succeeded;
         }
         catch (Exception ex)
         {
-            response.ErrorMessage = "Error al registrar el usuario";
-            _logger.LogError(ex, "{ErrorMessage} {Mensaje}",response.ErrorMessage, ex.Message);
+            response.ErrorMessage = "Error al registrar usuario";
+            _logger.LogError(ex, "{ErrorMessage} {Message}", response.ErrorMessage, ex.Message);
+        }
+
+        return response;
+    }
+
+    public async Task<BaseResponse> ChangePasswordAsync(string email, ChangePasswordDtoRequest request)
+    {
+        var response = new BaseResponse();
+
+        try
+        {
+            var user = await _userManager.FindByEmailAsync(email);
+            if (user == null)
+            {
+                response.ErrorMessage = "Usuario no encontrado";
+                return response;
+            }
+
+            var result = await _userManager.ChangePasswordAsync(user, request.ClaveAnterior, request.Clave);
+            if (!result.Succeeded)
+            {
+                var sb = new StringBuilder();
+                foreach (var error in result.Errors)
+                {
+                    sb.AppendLine(error.Description);
+                }
+                response.ErrorMessage = sb.ToString();
+                sb.Clear();
+            }
+            else
+            {
+                // Enviamos el correo electronico con la confirmación del cambio de clave
+                await _emailService.SendEmailAsync(email, "Cambio de clave en Portal Galaxy", 
+                    $@"<h1>Cambio de clave en Portal Galaxy</h1>
+                      <br />
+                    <p style='font-weight: bold;'>Tu clave ha sido cambiada correctamente.</p>");
+            }
+            
+            response.Success = result.Succeeded;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "{ErrorMessage} {Message}", response.ErrorMessage, ex.Message);
+            response.ErrorMessage = "Error al cambiar la clave";
+        }
+        
+        return response;
+    }
+
+    public async Task<BaseResponse> SendTokenToResetPasswordAsync(GenerateTokenToResetDtoRequest request)
+    {
+        var response = new BaseResponse();
+        try
+        {
+            var user = await _userManager.FindByEmailAsync(request.Email);
+
+            if (user is null)
+            {
+                response.ErrorMessage = "El usuario no existe";
+                return response;
+            }
+
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            // codificamos el token
+            token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+
+            await _emailService.SendEmailAsync(user.Email!, "Portal Galaxy - Solicitud de reseteo de clave",
+                @$"<h1>Solicitud de reseteo de clave en Portal Galaxy</h1>
+                   <p>Por favor utilice el siguiente link para resetear su clave:</p>
+                    <a href=""{_configuration.UrlFrontend}/reset-password?email={user.Email}&token={token}"" target=""_blank"">
+                        Recuperar clave</a>
+                    ");
+            
+            response.Success = true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "{ErrorMessage} {Message}", response.ErrorMessage, ex.Message);
+            response.ErrorMessage = "Error al solicitar la recuperacion de clave";
+        }
+        return response;
+    }
+
+    public async Task<BaseResponse> ResetPasswordAsync(ResetPasswordDtoRequest request)
+    {
+        var response = new BaseResponse();
+        
+        try
+        {
+            var user = await _userManager.FindByEmailAsync(request.Email);
+            if (user is null)
+            {
+                response.ErrorMessage = "El usuario no existe";
+                return response;
+            }
+            
+            var result = await _userManager.ResetPasswordAsync(user, request.Token, request.Clave);
+            if (!result.Succeeded)
+            {
+                var sb = new StringBuilder();
+                foreach (var error in result.Errors)
+                {
+                    sb.AppendLine(error.Description);
+                }
+                response.ErrorMessage = sb.ToString();
+                sb.Clear();
+                _logger.LogError("Error al establecer la clave para el usuario {usuario}", request.Email);
+            }
+            else
+            {
+                _logger.LogInformation("Clave establecida correctamente para el usuario {usuario}", request.Email);
+
+                await _emailService.SendEmailAsync(request.Email, "Confirmación de clave reestablecida",
+                    "Tu clave ha sido reestablecida correctamente.");
+            }
+            response.Success = result.Succeeded;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "{ErrorMessage} {Message}", response.ErrorMessage, ex.Message);
+            response.ErrorMessage = "Error al resetear la clave";
         }
         
         return response;

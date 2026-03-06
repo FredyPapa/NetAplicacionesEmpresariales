@@ -1,0 +1,57 @@
+﻿@page "/perfil"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IUserProxy UserProxy
+@inject IToastService ToastService
+@inject NavigationManager NavigationManager
+@attribute [Authorize]
+
+<h1 class="mb-5 mt-2">Perfil del Usuario</h1>
+<hr />
+
+<AuthorizeView>
+    <Authorized>
+        <h3>@context.User.Identity!.Name</h3>        
+    </Authorized>
+</AuthorizeView>
+
+
+<EditForm Model="Request" OnValidSubmit="ActualizarPerfil" class="mb-5">
+    <DataAnnotationsValidator />
+    
+    <div class="row mb-3">
+        <div class="col-md-3">
+            <div class="mb-3">
+                <label for="claveactual" class="form-label">Clave Actual</label>
+                <input type="password" class="form-control" id="claveactual" @bind-value="Request.ClaveAnterior" 
+                       placeholder="Ingrese su clave actual" />
+                <ValidationMessage For="() => Request.ClaveAnterior" />
+            </div>
+            
+            <div class="mb-3">
+                <label for="clave" class="form-label">Clave Nueva</label>
+                <input type="password" class="form-control" id="clave" @bind-value="Request.Clave" placeholder="Ingrese su clave nueva" />
+                <ValidationMessage For="() => Request.Clave" />
+            </div>
+            
+            <div class="mb-3">
+                <label for="confirmacion" class="form-label">Confirme Clave</label>
+                <input type="password" class="form-control" id="confirmacion" @bind-value="Request.ConfirmarClave" 
+                       placeholder="Repita su clave nueva" />
+                <ValidationMessage For="() => Request.ConfirmarClave" />
+            </div>
+            
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-floppy me-1"></i>Guardar Cambios</button>
+                    <a href="/" class="btn btn-secondary"><i class="bi bi-x-circle me-1"></i>Cancelar</a>    
+                </div>
+            </div>
+        </div>
+    </div>
+    
+</EditForm>
+
+<LoadingComponent IsLoading="IsLoading" /> 
